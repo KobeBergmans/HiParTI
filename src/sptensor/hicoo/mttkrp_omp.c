@@ -669,7 +669,9 @@ int ptiOmpMTTKRPHiCOOKernels_MatrixTiling_Scheduled(
     ptiElementIndex const R = mats[mode]->ncols;
     ptiRankMatrix * const restrict M = mats[nmodes];
     ptiValue * const restrict mvals = M->values;
+    double const zero_start = omp_get_wtime();
     memset(mvals, 0, tmpI*stride*sizeof(*mvals));
+    ptiMTTKRPZeroTime = omp_get_wtime() - zero_start;
 
     ptiIndex sk = (ptiIndex)pow(2, hitsr->sk_bits);
     ptiIndex num_kernel_dim = (ndims[mode] + sk - 1) / sk;
@@ -1019,7 +1021,9 @@ int ptiOmpMTTKRPHiCOOKernels_3D_MatrixTiling_Scheduled(
     ptiElementIndex const R = mats[mode]->ncols;
     ptiRankMatrix * const restrict M = mats[nmodes];
     ptiValue * const restrict mvals = M->values;
+    double const zero_start = omp_get_wtime();
     memset(mvals, 0, tmpI*stride*sizeof(*mvals));
+    ptiMTTKRPZeroTime = omp_get_wtime() - zero_start;
 
     ptiIndex times_mat_index_1 = mats_order[1];
     ptiRankMatrix * restrict times_mat_1 = mats[times_mat_index_1];
@@ -1331,10 +1335,12 @@ int ptiOmpMTTKRPHiCOOKernels_MatrixTiling_Scheduled_Reduce(
     ptiElementIndex const R = mats[mode]->ncols;
     ptiRankMatrix * const restrict M = mats[nmodes];
     ptiValue * const restrict mvals = M->values;
+    double const zero_start = omp_get_wtime();
     memset(mvals, 0, tmpI*stride*sizeof(*mvals));
     for(int t=0; t<tk; ++t) {
         memset(copy_mats[t]->values, 0, ndims[mode]*stride*sizeof(*(copy_mats[t]->values)));
     }
+    ptiMTTKRPZeroTime = omp_get_wtime() - zero_start;
 
     ptiIndex sk = (ptiIndex)pow(2, hitsr->sk_bits);
     ptiIndex num_kernel_dim = (ndims[mode] + sk - 1) / sk;
@@ -1713,10 +1719,12 @@ int ptiOmpMTTKRPHiCOOKernels_3D_MatrixTiling_Scheduled_Reduce(
     ptiElementIndex const R = mats[mode]->ncols;
     ptiRankMatrix * const restrict M = mats[nmodes];
     ptiValue * const restrict mvals = M->values;
+    double const zero_start = omp_get_wtime();
     memset(mvals, 0, tmpI*stride*sizeof(*mvals));
     for(int t=0; t<tk; ++t) {
         memset(copy_mats[t]->values, 0, ndims[mode]*stride*sizeof(*(copy_mats[t]->values)));
     }
+    ptiMTTKRPZeroTime = omp_get_wtime() - zero_start;
 
     ptiIndex times_mat_index_1 = mats_order[1];
     ptiRankMatrix * restrict times_mat_1 = mats[times_mat_index_1];

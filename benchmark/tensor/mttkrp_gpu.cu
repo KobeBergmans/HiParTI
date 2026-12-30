@@ -36,6 +36,7 @@ void print_usage(int argc, char ** argv) {
     printf("         -r RANK\n");
     printf("         -t NTHREADS, --nt=NT\n");
     printf("         -u use_reduce, --ur=use_reduce\n");
+    printf("         -n NITERS, --niters=NITERS (timed iterations, default 5)\n");
     printf("         --help\n");
     printf("\n");
 }
@@ -65,7 +66,6 @@ int main(int argc, char ** argv) {
     int sortcase = 0;
     ptiElementIndex sb_bits;
     ptiElementIndex sk_bits;
-    printf("niters: %d\n", niters);
 
     if(argc <= 3) { // #Required arguments
         print_usage(argc, argv);
@@ -87,10 +87,11 @@ int main(int argc, char ** argv) {
             {"nt", optional_argument, 0, 't'},
             {"use-reduce", optional_argument, 0, 'u'},
             {"help", no_argument, 0, 0},
+            {"niters", required_argument, 0, 'n'},
             {0, 0, 0, 0}
         };
         int option_index = 0;
-        c = getopt_long(argc, argv, "i:m:o:b:k:s:p:d:r:t:u:", long_options, &option_index);
+        c = getopt_long(argc, argv, "i:m:o:b:k:s:p:d:r:t:u:n:", long_options, &option_index);
         if(c == -1) {
             break;
         }
@@ -131,6 +132,9 @@ int main(int argc, char ** argv) {
         case 't':
             sscanf(optarg, "%d", &nt);
             break;
+        case 'n':
+            sscanf(optarg, "%d", &niters);
+            break;
         case '?':   /* invalid option */
         case 'h':
         default:
@@ -139,6 +143,7 @@ int main(int argc, char ** argv) {
         }
     }
 
+    printf("niters: %d\n", niters);
     printf("mode: %"HIPARTI_PRI_INDEX "\n", mode);
     printf("cuda_dev_id: %d\n", cuda_dev_id);
     printf("sortcase: %d\n", sortcase);
@@ -282,9 +287,12 @@ int main(int argc, char ** argv) {
     
     ptiTimer timer;
     ptiNewTimer(&timer, 0);
+    ptiTimer iter_timer;
+    ptiNewTimer(&iter_timer, 0);
     ptiStartTimer(timer);
 
     for(int it=0; it<niters; ++it) {
+        ptiStartTimer(iter_timer);
         // ptiAssert(ptiConstantMatrix(U[nmodes], 0) == 0);
         if(cuda_dev_id == -2) {
             nthreads = 1;
@@ -305,9 +313,17 @@ int main(int argc, char ** argv) {
             // ptiAssert(ptiCudaMTTKRP(&X, U, mats_order, mode, impl_num) == 0);
             ptiAssert(ptiCudaMTTKRPOneKernel(&X, U, mats_order, mode, impl_num) == 0);
         }
+        ptiStopTimer(iter_timer);
+        if(cuda_dev_id >= 0) {
+            /* Only the zeroing and the kernel, without copying the data to and from the GPU */
+            ptiPrintMTTKRPTiming(mode, it, ptiMTTKRPZeroTime, ptiMTTKRPKernelTime);
+        } else {
+            ptiPrintMTTKRPTiming(mode, it, ptiMTTKRPZeroTime, ptiElapsedTime(iter_timer) - ptiMTTKRPZeroTime);
+        }
     }
 
     ptiStopTimer(timer);
+    ptiFreeTimer(iter_timer);
 
     if(cuda_dev_id == -2 || cuda_dev_id == -1) {
         double aver_time = ptiPrintAverageElapsedTime(timer, niters, "CPU SpTns MTTKRP");

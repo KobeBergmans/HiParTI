@@ -177,6 +177,18 @@ int ptiCudaMTTKRPHiCOO(
     ptiPrintElapsedTime(timer, "CUDA HiCOO SpTns MTTKRP H2D");
     printf("[Bandwidth H2D]: %lf GBytes/sec\n", gbw_h2d);
 
+    /* Zero the output on the GPU, timed separately from the kernel. The copy above has zeroed it already, but a
+     * repeated MTTKRP with the data on the GPU has to do it every time. */
+    result = cudaMemcpy(&dev_part_prod, dev_mats + nmodes, sizeof dev_part_prod, cudaMemcpyDeviceToHost);
+    pti_CheckCudaError(result != 0, "CUDA HiCOO SpTns MTTKRP");
+    ptiStartTimer(timer);
+    result = cudaMemset(dev_part_prod, 0, mats[mode]->nrows * stride * sizeof (*dev_part_prod));
+    pti_CheckCudaError(result != 0, "CUDA HiCOO SpTns MTTKRP");
+    result = cudaDeviceSynchronize();
+    pti_CheckCudaError(result != 0, "CUDA HiCOO SpTns MTTKRP");
+    ptiStopTimer(timer);
+    ptiMTTKRPZeroTime = ptiElapsedTime(timer);
+
     ptiStartTimer(timer);
 
     /* Loop kernels */
@@ -211,6 +223,7 @@ int ptiCudaMTTKRPHiCOO(
     // }   // End loop kernels
     ptiStopTimer(timer);
     time_exe = ptiElapsedTime(timer);
+    ptiMTTKRPKernelTime = time_exe;
     gflops_exe = dev_flops / time_exe / 1e9;
     ptiPrintElapsedTime(timer, "CUDA HiCOO SpTns MTTKRP");
     printf("[GFLOPS]: %lf GFlops \n", gflops_exe);

@@ -17,7 +17,12 @@ option(BUILD_SHARED "Build shared library" ON)
 
 # Define data types
 add_definitions(-DHIPARTI_INDEX_TYPEWIDTH=32)
-add_definitions(-DHIPARTI_VALUE_TYPEWIDTH=64)
+option(SINGLE_PRECISION "Use single instead of double precision values" OFF)
+if(SINGLE_PRECISION)
+    add_definitions(-DHIPARTI_VALUE_TYPEWIDTH=32)
+else()
+    add_definitions(-DHIPARTI_VALUE_TYPEWIDTH=64)
+endif()
 add_definitions(-DHIPARTI_ELEMENT_INDEX_TYPEWIDTH=8)
 
 # Check for implementations

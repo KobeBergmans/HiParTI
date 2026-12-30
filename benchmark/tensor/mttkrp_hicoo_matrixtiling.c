@@ -37,6 +37,7 @@ void print_usage(int argc, char ** argv) {
     printf("         -r RANK\n");
     printf("         -t TK, --tk=TK\n");
     printf("         -l TB, --tb=TB\n");
+    printf("         -n NITERS, --niters=NITERS (timed iterations, default 5)\n");
     printf("         --help\n");
     printf("\n");
 }
@@ -61,7 +62,6 @@ int main(int argc, char ** argv) {
     int tk = 1;
     int tb = 1;
     int par_iters = 0;
-    printf("niters: %d\n", niters);
 
     if(argc <= 6) { // #Required arguments
         print_usage(argc, argv);
@@ -82,11 +82,12 @@ int main(int argc, char ** argv) {
             {"tk", optional_argument, 0, 't'},
             {"tb", optional_argument, 0, 'l'},
             {"help", no_argument, 0, 0},
+            {"niters", required_argument, 0, 'n'},
             {0, 0, 0, 0}
         };
         int option_index = 0;
         int c = 0;
-        c = getopt_long(argc, argv, "i:o:b:k:c:m:p:d:r:t:l:", long_options, &option_index);
+        c = getopt_long(argc, argv, "i:o:b:k:c:m:p:d:r:t:l:n:", long_options, &option_index);
         if(c == -1) {
             break;
         }
@@ -125,6 +126,9 @@ int main(int argc, char ** argv) {
         case 'l':
             sscanf(optarg, "%d", &tb);
             break;
+        case 'n':
+            sscanf(optarg, "%d", &niters);
+            break;
         case '?':   /* invalid option */
         case 'h':
         default:
@@ -132,6 +136,7 @@ int main(int argc, char ** argv) {
             exit(1);
         }
     }
+    printf("niters: %d\n", niters);
     printf("mode: %"HIPARTI_PRI_INDEX "\n", mode);
     printf("cuda_dev_id: %d\n", cuda_dev_id);
 
@@ -213,9 +218,12 @@ int main(int argc, char ** argv) {
 
     ptiTimer timer;
     ptiNewTimer(&timer, 0);
+    ptiTimer iter_timer;
+    ptiNewTimer(&iter_timer, 0);
     ptiStartTimer(timer);
 
     for(int it=0; it<niters; ++it) {
+        ptiStartTimer(iter_timer);
         if(cuda_dev_id == -2) {
             nthreads = 1;
             ptiAssert(ptiMTTKRPHiCOO_MatrixTiling(&hitsr, U, mats_order, mode) == 0);
@@ -227,9 +235,12 @@ int main(int argc, char ** argv) {
                 ptiAssert(ptiOmpMTTKRPHiCOO_MatrixTiling_Scheduled_Reduce(&hitsr, U, copy_U, mats_order, mode, tk, tb, 0) == 0);
             }
         }
+        ptiStopTimer(iter_timer);
+        ptiPrintMTTKRPTiming(mode, it, ptiMTTKRPZeroTime, ptiElapsedTime(iter_timer) - ptiMTTKRPZeroTime);
     }
 
     ptiStopTimer(timer);
+    ptiFreeTimer(iter_timer);
     ptiPrintAverageElapsedTime(timer, niters, "CPU  SpTns MTTKRP");
     ptiFreeTimer(timer);
 

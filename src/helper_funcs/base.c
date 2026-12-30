@@ -48,3 +48,14 @@ ptiValue ptiRandomValue(void)
   }
   return v;
 }
+
+
+double ptiMTTKRPZeroTime = 0;
+double ptiMTTKRPKernelTime = 0;
+
+/* One line per timed MTTKRP, times in seconds */
+void ptiPrintMTTKRPTiming(ptiIndex const mode, int const iter, double const zero_time, double const mttkrp_time)
+{
+    printf("TIMING value_bytes=%d mode=%d iter=%d zero_ms=%.6f mttkrp_ms=%.6f\n",
+        (int)sizeof(ptiValue), (int)mode, iter, zero_time * 1e3, mttkrp_time * 1e3);
+}

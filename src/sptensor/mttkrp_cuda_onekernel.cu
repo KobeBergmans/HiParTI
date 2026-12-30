@@ -238,6 +238,17 @@ int ptiCudaMTTKRPOneKernel(
     dim3 dimBlock(nthreadsx, nthreadsy);
     printf("all_nblocks: %lu, nthreadsx: %lu, nthreadsy: %lu\n", all_nblocks, nthreadsx, nthreadsy);
 
+    /* Zero the output on the GPU, timed separately from the kernel. The copy above has zeroed it already, but a
+     * repeated MTTKRP with the data on the GPU has to do it every time. */
+    result = cudaMemcpy(&dev_part_prod, dev_mats + nmodes, sizeof dev_part_prod, cudaMemcpyDeviceToHost);
+    pti_CheckCudaError(result != 0, "CUDA SpTns MTTKRP");
+    ptiStartTimer(timer);
+    result = cudaMemset(dev_part_prod, 0, mats[mode]->nrows * stride * sizeof (ptiValue));
+    pti_CheckCudaError(result != 0, "CUDA SpTns MTTKRP");
+    result = cudaDeviceSynchronize();
+    pti_CheckCudaError(result != 0, "CUDA SpTns MTTKRP");
+    ptiStopTimer(timer);
+    ptiMTTKRPZeroTime = ptiElapsedTime(timer);
 
     ptiStartTimer(timer);
 
@@ -379,6 +390,7 @@ int ptiCudaMTTKRPOneKernel(
 
     ptiStopTimer(timer);
     time_exe = ptiElapsedTime(timer);
+    ptiMTTKRPKernelTime = time_exe;
     gflops_exe = (double)dev_flops / time_exe / 1e9;
     gbytes_exe = (double)dev_bytes / time_exe / 1e9;
     ptiPrintElapsedTime(timer, "CUDA SpTns MTTKRP");

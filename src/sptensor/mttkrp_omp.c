@@ -154,7 +154,9 @@ int ptiOmpMTTKRP(ptiSparseTensor const * const X,
     ptiIndex const R = mats[mode]->ncols;
     ptiIndex const * const mode_ind = X->inds[mode].data;
     ptiValue * const restrict mvals = mats[nmodes]->values;
+    double const zero_start = omp_get_wtime();
     memset(mvals, 0, tmpI*stride*sizeof(ptiValue));
+    ptiMTTKRPZeroTime = omp_get_wtime() - zero_start;
 
     #pragma omp parallel for schedule(static) num_threads(tk)
     for(ptiNnzIndex x=0; x<nnz; ++x) {
@@ -225,7 +227,9 @@ int ptiOmpMTTKRP_3D(ptiSparseTensor const * const X,
     ptiIndex const R = mats[mode]->ncols;
     ptiIndex const * const restrict mode_ind = X->inds[mode].data;
     ptiValue * const restrict mvals = mats[nmodes]->values;
+    double const zero_start = omp_get_wtime();
     memset(mvals, 0, tmpI*stride*sizeof(ptiValue));
+    ptiMTTKRPZeroTime = omp_get_wtime() - zero_start;
 
     ptiIndex times_mat_index_1 = mats_order[1];
     ptiMatrix * restrict times_mat_1 = mats[times_mat_index_1];
@@ -432,10 +436,12 @@ int ptiOmpMTTKRP_Reduce(ptiSparseTensor const * const X,
     ptiIndex const * const mode_ind = X->inds[mode].data;
     ptiMatrix * const M = mats[nmodes];
     ptiValue * const mvals = M->values;
+    double const zero_start = omp_get_wtime();
     memset(mvals, 0, tmpI*stride*sizeof(ptiValue));
     for(int t=0; t<tk; ++t) {
         memset(copy_mats[t]->values, 0, ndims[mode]*stride*sizeof(*(copy_mats[t]->values)));
     }
+    ptiMTTKRPZeroTime = omp_get_wtime() - zero_start;
 
     #pragma omp parallel for schedule(static) num_threads(tk)
     for(ptiNnzIndex x=0; x<nnz; ++x) {
@@ -521,10 +527,12 @@ int ptiOmpMTTKRP_3D_Reduce(ptiSparseTensor const * const X,
     ptiIndex const * const restrict mode_ind = X->inds[mode].data;
     ptiMatrix * const restrict M = mats[nmodes];
     ptiValue * const restrict mvals = M->values;
+    double const zero_start = omp_get_wtime();
     memset(mvals, 0, tmpI*stride*sizeof(ptiValue));
     for(int t=0; t<tk; ++t) {
         memset(copy_mats[t]->values, 0, ndims[mode]*stride*sizeof(*(copy_mats[t]->values)));
     }
+    ptiMTTKRPZeroTime = omp_get_wtime() - zero_start;
 
     ptiIndex times_mat_index_1 = mats_order[1];
     ptiMatrix * restrict times_mat_1 = mats[times_mat_index_1];

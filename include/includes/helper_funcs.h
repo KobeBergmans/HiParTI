@@ -50,6 +50,12 @@ double ptiPrintAverageElapsedTime(const ptiTimer timer, const int niters, const 
 int ptiFreeTimer(ptiTimer timer);
 double ptiPrintGFLOPS(const double elapsed_time, const ptiNnzIndex flops, const char *name);
 
+/* MTTKRP timing: seconds the last MTTKRP call spent on zeroing the output (with the copies of the threads) and,
+ * for the CUDA versions, on the kernel. Set by the OpenMP and CUDA versions the benchmarks use. */
+extern double ptiMTTKRPZeroTime;
+extern double ptiMTTKRPKernelTime;
+void ptiPrintMTTKRPTiming(ptiIndex const mode, int const iter, double const zero_time, double const mttkrp_time);
+
 /* Base functions */
 char * ptiBytesString(uint64_t const bytes);
 ptiValue ptiRandomValue(void);
